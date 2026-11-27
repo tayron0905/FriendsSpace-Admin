@@ -10,6 +10,11 @@ cp .env.example .env.local
 npm run dev
 ```
 
+## Freunde über einen Link einladen
+Das öffentliche Repository baut die App automatisch für GitHub Pages. Nach dem ersten erfolgreichen Lauf ist sie unter [tayron0905.github.io/FriendsSpace-Admin](https://tayron0905.github.io/FriendsSpace-Admin/) erreichbar. Falls GitHub Pages noch nicht eingeschaltet ist, wähle unter **Settings → Pages → Build and deployment → Source** die Option **GitHub Actions**.
+
+Für Einladungslinks muss das Supabase Function Secret `SITE_URL` auf `https://tayron0905.github.io/FriendsSpace-Admin` zeigen. Die Seite und der Feed sind öffentlich erreichbar; neue Konten bleiben auf Admin-Einrichtung bzw. gültige Einladung beschränkt.
+
 ## Supabase einrichten
 1. Supabase-Projekt erstellen.
 2. Den vollständigen Inhalt von `supabase/schema.sql` im SQL Editor ausführen.
