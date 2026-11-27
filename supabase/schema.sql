@@ -230,3 +230,17 @@ create index if not exists notifications_recipient_created_idx on public.notific
 
 drop policy if exists "Admins remove memberships" on public.memberships;
 create policy "Admins remove memberships" on public.memberships for delete to authenticated using (public.is_admin());
+
+
+-- Explicit API grants: RLS policies still decide which rows each role can access.
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.posts, public.media, public.likes, public.comments, public.highlights, public.highlight_media to anon, authenticated;
+grant select on public.memberships to authenticated;
+grant update on public.profiles to authenticated;
+grant insert, update, delete on public.posts to authenticated;
+grant insert, delete on public.media to authenticated;
+grant insert, delete on public.likes to authenticated;
+grant insert, delete on public.comments to authenticated;
+grant insert, update, delete on public.highlights, public.highlight_media to authenticated;
+grant select, update on public.notifications to authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
