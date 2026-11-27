@@ -55,22 +55,24 @@ Deno.serve(async (req) => {
     if (membershipError) throw membershipError
     if (membership?.role !== 'admin') throw new Error('Nur Admins dürfen Einladungen erstellen.')
 
+    // Create the shared invite exactly once. All later requests return the same
+    // token, so admins can copy the same link again without invalidating it.
     const tokenBytes = crypto.getRandomValues(new Uint8Array(32))
-    const token = Array.from(tokenBytes, b => b.toString(16).padStart(2, '0')).join('')
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
-    const tokenHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+    const generatedToken = Array.from(tokenBytes, b => b.toString(16).padStart(2, '0')).join('')
+    const { error: insertError } = await admin
+      .from('permanent_invitation')
+      .upsert({ id: 1, token: generatedToken }, { onConflict: 'id', ignoreDuplicates: true })
+    if (insertError) throw insertError
+    const { data: invitation, error: readError } = await admin
+      .from('permanent_invitation')
+      .select('token')
+      .eq('id', 1)
+      .single()
+    if (readError || !invitation?.token) throw readError ?? new Error('Einladungscode konnte nicht geladen werden.')
 
-    const { error } = await admin.from('invitations').insert({
-      token_hash: tokenHash,
-      created_by: user.id,
-      uses_remaining: 1,
-      expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
-    })
-    if (error) throw error
-
-    const site = (Deno.env.get('SITE_URL') ?? req.headers.get('origin') ?? '').replace(/\/$/, '')
+    const site = Deno.env.get('SITE_URL') ?? req.headers.get('origin') ?? ''
     if (!site) throw new Error('SITE_URL ist nicht konfiguriert.')
-    return new Response(JSON.stringify({ url: site + '/?invite=' + token }), {
+    return new Response(JSON.stringify({ url: site + '/?invite=' + invitation.token }), {
       headers: { ...cors, 'Content-Type': 'application/json' },
     })
   } catch (error) {
