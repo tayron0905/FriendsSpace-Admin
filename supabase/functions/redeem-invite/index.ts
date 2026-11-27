@@ -37,10 +37,28 @@ Deno.serve(async (req) => {
     if (!url) throw new Error('SUPABASE_URL fehlt.')
     const admin = createClient(url, getSecretKey())
 
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(invite_token))
-    const tokenHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
-    const { data: claimed, error: claimError } = await admin.rpc('consume_invitation', { p_token_hash: tokenHash })
-    if (claimError || !claimed) throw new Error('Einladung ungültig, abgelaufen oder bereits verwendet.')
+    const { data: permanentInvite, error: permanentInviteError } = await admin
+      .from('permanent_invitation')
+      .select('token')
+      .eq('id', 1)
+      .maybeSingle()
+    if (permanentInviteError) throw permanentInviteError
+
+    const hash = async (value: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))
+    const [givenHash, storedHash] = await Promise.all([
+      hash(invite_token),
+      hash(permanentInvite?.token ?? ''),
+    ])
+    const permanentValid = givenHash.length === storedHash.length
+      && givenHash.reduce((difference, byte, index) => difference | (byte ^ storedHash[index]), 0) === 0
+
+    // Keep pre-existing one-use invitation links working during migration.
+    let legacyTokenHash = ''
+    if (!permanentValid) {
+      legacyTokenHash = Array.from(givenHash, b => b.toString(16).padStart(2, '0')).join('')
+      const { data: claimed, error: claimError } = await admin.rpc('consume_invitation', { p_token_hash: legacyTokenHash })
+      if (claimError || !claimed) throw new Error('Einladung ungültig, abgelaufen oder bereits verwendet.')
+    }
 
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       email,
@@ -49,7 +67,7 @@ Deno.serve(async (req) => {
       user_metadata: { username, display_name: username },
     })
     if (createError || !created.user) {
-      await admin.from('invitations').update({ uses_remaining: 1 }).eq('token_hash', tokenHash)
+      if (!permanentValid) await admin.from('invitations').update({ uses_remaining: 1 }).eq('token_hash', legacyTokenHash)
       throw new Error(createError?.message ?? 'Konto konnte nicht erstellt werden.')
     }
 
@@ -59,7 +77,7 @@ Deno.serve(async (req) => {
     })
     if (membershipError) {
       await admin.auth.admin.deleteUser(created.user.id)
-      await admin.from('invitations').update({ uses_remaining: 1 }).eq('token_hash', tokenHash)
+      if (!permanentValid) await admin.from('invitations').update({ uses_remaining: 1 }).eq('token_hash', legacyTokenHash)
       throw membershipError
     }
 
