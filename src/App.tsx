@@ -766,7 +766,7 @@ export default function App() {
               <div className="side-card profile-editor">
                 <span className="eyebrow">MITGLIEDER EINLADEN</span>
                 <h2>Einladungslink erstellen</h2>
-                <p>Einladungslinks sind einmalig verwendbar und laufen nach sieben Tagen ab.</p>
+                <p>Der Einladungslink bleibt gleich und ist dauerhaft gültig. Teile ihn mit deinen Freunden.</p>
                 <button
                   className="primary-button"
                   onClick={() => void createInvite()}
