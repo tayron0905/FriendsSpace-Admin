@@ -37,8 +37,18 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_k5emcVTV1lTGNIiV34WYgg__N5s8I9g' }}
       - run: npx cap add android
       - run: npx cap sync android
-      - run: ./gradlew assembleDebug
+      - name: Build Android APK (retry transient Maven errors)
         working-directory: android
+        run: |
+          for attempt in 1 2 3 4; do
+            echo "Gradle build attempt $attempt/4"
+            if ./gradlew assembleDebug --no-daemon; then exit 0; fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "Build failed; waiting before retrying dependency downloads..."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
       - name: Commit APK into repository
         if: github.event_name == 'push'
         uses: actions/github-script@v7
