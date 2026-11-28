@@ -61,3 +61,15 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Publish APK as GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.0.0
+          name: FriendsSpace Android v1.0.0
+          body: |
+            FriendsSpace Android test release.
+
+            This is a debug-signed APK for installing and testing. It is not a Play Store production release.
+          prerelease: true
+          files: android/app/build/outputs/apk/debug/app-debug.apk
