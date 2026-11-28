@@ -10,8 +10,25 @@ cp .env.example .env.local
 npm run dev
 ```
 
+## Android-App bauen
+
+Die Android-App verwendet dieselbe React-Oberfläche und dieselbe Supabase-Anbindung wie die Website. Das bestehende Website-Design und der GitHub-Pages-Build bleiben unverändert.
+
+Voraussetzungen: Node.js 20+, Android Studio und ein installiertes Android SDK.
+
+```bash
+npm install
+cp .env.example .env.local
+# Supabase URL und Publishable Key in .env.local eintragen
+npm run android:add       # nur beim ersten Einrichten
+npm run android:sync      # Web-Build erstellen und in Android synchronisieren
+npm run android:open      # Android-Projekt in Android Studio öffnen
+```
+
+Für einen automatischen Debug-APK-Build gibt es den GitHub-Actions-Workflow **Android APK**. Er läuft bei Änderungen am Android-Branch und bei Pull Requests nach `main`. Die fertige APK wird als Workflow-Artefakt **FriendsSpace-debug-apk** bereitgestellt. Für eine Veröffentlichung im Play Store muss später ein signiertes Release-AAB mit einem privaten Keystore erstellt werden.
+
 ## Freunde einladen
-Die App ist unter https://tayron0905.github.io/FriendsSpace-Admin/ erreichbar. Der Admin erstellt den Link einmal im Bereich Einladungen. Derselbe Link bleibt gültig und kann unbegrenzt oft verwendet werden. Teile ihn nur mit den gewünschten Freunden.
+Die Website ist unter https://tayron0905.github.io/FriendsSpace-Admin/ erreichbar. Der Admin erstellt den Link einmal im Bereich Einladungen. Derselbe Link bleibt gültig und kann unbegrenzt oft verwendet werden. Teile ihn nur mit den gewünschten Freunden.
 
 ## Supabase einrichten
 1. Erstelle ein Supabase-Projekt.
