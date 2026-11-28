@@ -1,0 +1,47 @@
+name: iOS Build Check
+
+on:
+  push:
+    branches: [feat/ios-capacitor]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-simulator:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build web assets
+        run: npm run build:ios
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://ehiqfrukxwqoewbgcbyd.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_k5emcVTV1lTGNIiV34WYgg__N5s8I9g' }}
+      - name: Generate Capacitor iOS project
+        run: npx cap add ios
+      - name: Sync Capacitor iOS project
+        run: npx cap sync ios
+      - name: Build for iOS Simulator
+        run: |
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Upload simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: FriendsSpace-iOS-Simulator
+          path: build/ios/Build/Products/Debug-iphonesimulator/App.app
+          if-no-files-found: error
+          retention-days: 14
